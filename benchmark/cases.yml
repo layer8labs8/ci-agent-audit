@@ -479,6 +479,34 @@ direct:
           script:
             - echo "Starting review"
 
+  - name: gitlab-job-variable-merge-request-title
+    expect: [AIA001]
+    files:
+      .gitlab-ci.yml: |
+        review:
+          variables:
+            TASK: $CI_MERGE_REQUEST_TITLE
+          script:
+            - claude -p "Review: $TASK"
+
+  - name: gitlab-multiline-script-dangerous-flag
+    expect: [AIA002]
+    files:
+      .gitlab-ci.yml: |
+        review:
+          script: |
+            echo "Starting review"
+            claude -p "Review the changes" --dangerously-skip-permissions
+
+  - name: gitlab-unpinned-mcp-next-to-pinned
+    expect: [AIA007]
+    files:
+      .gitlab-ci.yml: |
+        review:
+          script:
+            - npx -y @modelcontextprotocol/server-github
+            - npx -y @modelcontextprotocol/server-filesystem@0.6.2
+
   - name: opencode-direct
     expect: [AIA001]
     files:
@@ -1690,6 +1718,19 @@ safe:
         review:
           script:
             - claude -p "Review commit $CI_COMMIT_SHA"
+
+  - name: gitlab-global-variable-overridden-by-job
+    safe: true
+    files:
+      .gitlab-ci.yml: |
+        variables:
+          REVIEW_PROMPT: $CI_MERGE_REQUEST_TITLE
+
+        review:
+          variables:
+            REVIEW_PROMPT: "Review the repository changes"
+          script:
+            - claude -p "$REVIEW_PROMPT"
 
   - name: composite-without-an-agent
     safe: true
